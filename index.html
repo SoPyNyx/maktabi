@@ -983,18 +983,18 @@ function draw(){
   if(!getKey()){box.innerHTML='<div class="h"><b>✨ المساعد (Gemini)</b><button class="trx" data-ai="x">✕</button></div><div class="sm" style="font-size:13px;line-height:2">1. افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> وادخل بحساب جوجل.<br>2. اعمل API key وانسخه.<br>3. الصقه هنا. بيتحفظ على الجهاز ده بس.<br>في الخطة المجانية جوجل ممكن تراجع اللي بتبعته، فبلاش حاجات خاصة.</div><input id="aikey" type="password" placeholder="API key" dir="ltr" autocomplete="off"><button class="rb pri" data-ai="save">حفظ</button>';return}
   box.innerHTML='<div class="h"><b>✨ المساعد</b><span><button class="rb" data-ai="key">تغيير المفتاح</button> <button class="trx" data-ai="x">✕</button></span></div><div class="q"><button class="rb" data-ai="explain">💡 اشرح الصفحة</button><button class="rb" data-ai="sum">📝 لخّص الملف</button><button class="rb" data-ai="quiz">❓ امتحني</button><button class="rb" data-ai="new">🧹 محادثة جديدة</button></div><div id="aimsgs"></div><textarea id="aiq" rows="2" dir="auto" placeholder="اسأل عن الصفحة… (Enter للإرسال)"></textarea>';
   hist.forEach(function(m){bubble(m.role=="user"?"me":"bot",m.show)})}
-function clean(t){return t.replace(/\*\*|^#+ /gm,"").replace(/^\s*\* /gm,"• ")}
+function clean(t){return t.replace(/```\w*\n?|`|\*\*|^#+ /gm,"").replace(/^\s*\* /gm,"• ")}
 function bubble(cls,text){var m=$("aimsgs");if(!m)return;var d=document.createElement("div");d.className=cls;d.textContent=clean(text);m.appendChild(d);m.scrollTop=cls=="me"?m.scrollHeight:d.offsetTop-m.offsetTop;return d}
 function show(v){box.hidden=!v;rd.classList.toggle("aiop",v);if(v)draw();setTimeout(layout,30)}
 open.addEventListener("click",function(){show(box.hidden)});
-function jpg(src,w,h){var k=Math.min(1,1400/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return{inline_data:{mime_type:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]}}}
+function jpg(src,w,h){var k=Math.min(1,2000/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return{inline_data:{mime_type:"image/jpeg",data:c.toDataURL("image/jpeg",.85).split(",")[1]}}}
 async function pdfText(n){var p=await R.pdf.getPage(n+1),t=await p.getTextContent();return t.items.map(function(i){return i.str+(i.hasEOL?"\n":" ")}).join("").trim()}
 async function pagePart(){
   var n=R.cur;
   if(R.meta.t=="img")return jpg(R.img,R.img.naturalWidth,R.img.naturalHeight);
   if(R.meta.t=="txt")return{text:R.pgs[n].querySelector(".textLayer").textContent};
   var tx=await pdfText(n);
-  var p=await R.pdf.getPage(n+1),v=p.getViewport({scale:1.6}),c=document.createElement("canvas");c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+  var p=await R.pdf.getPage(n+1),v=p.getViewport({scale:2.2}),c=document.createElement("canvas");c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
   var img=jpg(c,c.width,c.height);
   return tx.length>40?[img,{text:"النص المستخرج من نفس الصفحة (لو اختلف عن الصورة، الصورة هي الصح):\n"+tx}]:img}
 async function filePart(){
@@ -1007,7 +1007,7 @@ async function filePart(){
 async function call(contents,onText){
   var last;for(var i=0;i<MODELS.length;i++){
     var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[i]+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":getKey()},
-      body:JSON.stringify({system_instruction:{parts:[{text:"انت مساعد مذاكرة لطالب مصري. رد بالعربي المصري البسيط واكتب المصطلحات العلمية بالإنجليزي. خليك مختصر وواضح من غير جداول. اعتمد على المحتوى المرفق، ولو المعلومة مش فيه قول كده. متخمنش أرقام ولا تعريفات، ولو جزء في الصفحة مش واضح قول إنه مش واضح."}]},contents:contents,generationConfig:{thinkingConfig:{thinkingLevel:"low"}}})});
+      body:JSON.stringify({system_instruction:{parts:[{text:"انت مدرّس خصوصي لطالب جامعة مصري. هدفك إنه يفهم صح وبسرعة.\n\nالدقة:\n• المرجع هو المحتوى المرفق. اقرا العناوين والمعادلات والرسومات والجداول كويس قبل ما ترد.\n• متخترعش تعريف ولا رقم ولا قانون وتنسبه للمحاضرة. أي إضافة من عندك اكتب جنبها (من برّه المحاضرة).\n• لو جزء مش واضح أو مقطوع، قول هو أنهي جزء ومتخمنش.\n• لو شايف غلط في المحاضرة، نبّه عليه.\n• في المسائل: احسب خطوة خطوة وراجع الناتج قبل ما تكتبه.\n\nالأسلوب:\n• عربي مصري بسيط، والمصطلحات العلمية بالإنجليزي زي ما هي في المحاضرة.\n• ادخل في الموضوع على طول، من غير ترحيب ولا مقدمة ولا خاتمة.\n• كل فكرة تتقال مرة واحدة. متزودش عن 250 كلمة إلا لو الطالب طلب تفصيل أو المسألة محتاجة خطوات.\n\nالتنسيق (الشاشة بتعرض نص عادي بس):\n• ممنوع markdown وجداول و LaTeX وعلامات $ حوالين المعادلات.\n• اكتب المعادلات برموز عادية زي × ÷ √ Σ ≤ ²، والـ NOT كده A'.\n• المعادلة أو الكود في سطر لوحده عشان اتجاه الكتابة ميتلخبطش.\n• العنوان في سطر لوحده، والنقط تبدأ بـ •"}]},contents:contents,generationConfig:{thinkingConfig:{thinkingLevel:"medium"}}})});
     if(r.ok){
       var rd_=r.body.getReader(),dec=new TextDecoder(),buf="",t="";
       for(;;){var c=await rd_.read();buf+=dec.decode(c.value||new Uint8Array(),{stream:!c.done});
@@ -1026,7 +1026,7 @@ async function ask_(label,prompt,whole){
   waiting=true;var id=R.id;if(forId!==id){hist=[];forId=id;draw()}
   bubble("me",label);var w=bubble("bot","بيفكر…");
   try{var part=whole?await filePart():await pagePart();
-    var turn={role:"user",show:label,parts:[{text:(whole?"محتوى الملف:":"محتوى الصفحة "+(R.cur+1)+":")}].concat(part,{text:prompt})};
+    var turn={role:"user",show:label,parts:[{text:"المادة: "+S.n[HS]+"\n"+(whole?"محتوى الملف:":"محتوى الصفحة "+(R.cur+1)+":")}].concat(part,{text:prompt})};
     var old=hist.map(function(m){return{role:m.role,parts:m.role=="user"?[m.parts[m.parts.length-1]]:m.parts}});
     var ans=await call(old.concat({role:"user",parts:turn.parts}),function(t){if(w&&forId===id){w.textContent=clean(t)}});
     if(forId!==id||R.id!==id)return;
@@ -1041,9 +1041,9 @@ box.addEventListener("click",function(e){var b=e.target.closest("[data-ai]");if(
   else if(a=="save"){var v=$("aikey").value.trim();if(!v)return toast("الصق المفتاح الأول");try{localStorage.setItem(KK,v)}catch(x){}draw()}
   else if(a=="key"){try{localStorage.removeItem(KK)}catch(x){}draw()}
   else if(a=="new"){hist=[];draw()}
-  else if(a=="explain")ask_("اشرحلي الصفحة دي","اشرحلي الصفحة دي خطوة خطوة بمثال بسيط.");
-  else if(a=="sum")ask_("لخّصلي الملف","لخّص أهم النقاط في الملف كله.",true);
-  else if(a=="quiz")ask_("امتحني","اسألني 5 أسئلة على الصفحة دي ومتقولش الإجابات غير لما أجاوب.")});
+  else if(a=="explain")ask_("اشرحلي الصفحة دي","اشرحلي الصفحة دي بالترتيب ده:\n\nالفكرة\nسطرين بالكتير: الصفحة بتتكلم عن إيه وليه مهمة.\n\nالشرح\nالنقط الأساسية بترتيبها في الصفحة، سطر أو اتنين لكل نقطة، بأسلوبك مش ترجمة حرفية. لو فيه معادلة قول معنى كل رمز. لو فيه رسمة أو جدول قول بيوضح إيه.\n\nمثال\nمثال واحد صغير محلول.\n\nخد بالك\nأكتر غلطة ممكن أقع فيها، في سطر.\n\nلو الصفحة غلاف أو فهرس أو مفيهاش شرح، قول كده في سطرين وخلاص.");
+  else if(a=="sum")ask_("لخّصلي الملف","لخّص الملف كله في 10 نقط بالكتير، كل نقطة سطر أو اتنين، مرتبين زي الملف. بعدهم اكتب أهم التعريفات والقوانين الموجودة فيه بس.",true);
+  else if(a=="quiz")ask_("امتحني","اسألني 5 أسئلة على الصفحة دي، من السهل للصعب، ومنهم سؤال تطبيق. متكتبش الإجابات. لما أجاوب، صحّح كل إجابة وقول السبب في سطر.")});
 box.addEventListener("keydown",function(e){if(e.target.id=="aiq"&&e.key=="Enter"&&!e.shiftKey){e.preventDefault();var v=e.target.value.trim();if(v&&!waiting){e.target.value="";ask_(v,v)}}});
 var _open=openFile;openFile=function(id){if(id!==forId){hist=[];forId=id;if(!box.hidden)draw()}return _open(id)};
 })();
